@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab E-Waste Register</title>
+<meta name="claude:search" content="A working prototype of an e-waste management system for a university computer lab upgrade. Staff register old computers and batteries, assess them, wipe data, and send each item to reuse or to a licensed scheduled-waste contractor, while built-in compliance gates block illegal or unethical actions and log them in an audit trail. Looks like a calm internal compliance and asset register: KPI strip, compact processing pipeline, attention list, register table with detail panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: internal environmental compliance and asset register, calm and auditable
+   IDEA an operations register: ruled tables, plain surfaces, colour only where it means something
+   PICTURE the compact processing pipeline: Registered, then a Reuse row and a Scheduled waste row of stages with counts
+   COLOUR off-white #F4F5F2 page, white surfaces, charcoal ink; teal = reuse/done, amber = scheduled waste/attention, red = critical only
+   TYPE Plus Jakarta Sans headings and figures + Inter text; sizes 13 support / 14 tables / 15 body / 18 sections / 20 item / 24 page / 30 KPI
+   LAYOUT PSPTS structure without glass: fixed sidebar (brand, nav, reset) + topbar (page title, acting-as) + one view at a time; phone: stacked */
+:root{color-scheme:light;--bg:#F4F5F2;--surface:#FFFFFF;--ink:#202B32;--mute:#657078;--reuse:#397568;--sw:#9A6A28;--swmark:#B9853D;--bad:#B94B45;--line:#D9DEDA;--tint:#EEF1EE;--brandtint:#E3EEEA;--brand:#397568;--branddk:#2C5D52;--ok:#397568}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand,.kpi b,.st .n{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+h2{font-size:18px}
+.band{padding:24px max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.sechd{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+button,select,input{font:inherit;font-size:15px}
+button{min-height:40px;padding:0 14px;border-radius:4px;border:1px solid #B8C0BB;background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500}
+button:hover{background:var(--tint)}
+button:focus-visible,select:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--reuse);outline-offset:2px}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff}button.pri:hover{background:var(--branddk)}
+button.danger{border-color:var(--bad);color:var(--bad)}
+select,input[type=text]{min-height:40px;padding:0 10px;border:1px solid #B8C0BB;border-radius:4px;background:var(--surface);color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+.nw{white-space:nowrap}
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.view[hidden]{display:none}
+.reveal{opacity:0;transform:translateY(8px);transition:opacity .35s ease,transform .35s ease}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:860px){.app{grid-template-columns:1fr}}
+@media (max-width:600px){button,select,input[type=text]{min-height:44px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<style>
+.side{background:var(--surface);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 16px}
+.side .brand{font-size:16px;font-weight:700;line-height:1.2;padding:0 12px}
+.side .brand small{display:block;font:400 13px/1.3 Inter,sans-serif;color:var(--mute);margin-top:2px}
+.nav{display:grid;gap:4px;margin:24px 0}
+.nav a{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 10px 0 12px;border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.nav a:hover{background:var(--tint)}
+.nav a[aria-current=page]{background:var(--brandtint);color:var(--branddk);font-weight:600}
+.nav a:focus-visible{outline:2px solid var(--reuse);outline-offset:2px}
+.nav .cnt{font-size:13px;font-weight:500;color:var(--mute)}
+.nav .cnt.bad{color:var(--bad)}
+.sidefoot{margin-top:auto;display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+.sidefoot button{width:100%}
+.topbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.topbar>div:first-child{flex:1 1 380px}
+.topbar h1{font-size:28px;letter-spacing:-.02em}
+.topbar p{margin:4px 0 0;font-size:14px;color:var(--mute);max-width:75ch}
+.who{display:flex;gap:8px;align-items:center;flex:none}
+.who label{font-size:13px;color:var(--mute);white-space:nowrap}
+@media (max-width:860px){.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:14px 16px}.nav{display:flex;flex-wrap:wrap;margin:12px 0}.nav .cnt{margin-left:6px}.sidefoot{margin-top:0;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.sidefoot button{width:auto}.topbar{position:static}.who{width:100%}.who select{flex:1}}
+</style>
+<div class="app">
+<aside class="side" aria-label="Main navigation">
+  <div class="brand">Lab E-Waste Register<small>Compliance &amp; asset register</small></div>
+  <nav class="nav" id="nav">
+    <a href="#overview" data-view="overview">Overview <span class="cnt" id="navAlerts"></span></a>
+    <a href="#register" data-view="register">Register <span class="cnt" id="navItems"></span></a>
+    <a href="#audit" data-view="audit">Audit &amp; export <span class="cnt" id="navLog"></span></a>
+    <a href="#rules" data-view="rules">Rules</a>
+  </nav>
+  <div class="sidefoot">
+    <span class="small">Demo uses sample data</span>
+    <button id="reset" type="button">Reset demo data</button>
+  </div>
+</aside>
+<main>
+<header class="topbar">
+  <div><h1 id="vtitle">Overview</h1><p id="vsub"></p></div>
+  <div class="who">
+    <label for="user">Acting as</label>
+    <select id="user"><option value="tech">Aiman, Lab Technician</option><option value="osh">Pn. Farah, OSH Officer</option><option value="mgr">Mr. Lim, Lab Manager</option></select>
+  </div>
+</header>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi div{padding:4px 24px;border-left:1px solid var(--line)}
+.kpi div:first-child{border-left:0;padding-left:0}
+.kpi b{display:block;white-space:nowrap;font-size:clamp(26px,6.5vw,32px);font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpi span{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+.kpi .bad b{color:var(--bad)}
+.pipe{border-top:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 24px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.lhead .lname{display:block;font-size:15px;font-weight:600}
+.lhead .lprog{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.bar{height:4px;background:#E3E7E4;border-radius:2px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%}
+.prow.reuse .lname{color:var(--reuse)}.prow.reuse .bar i{background:var(--reuse)}
+.prow.sw .lname{color:var(--sw)}.prow.sw .bar i{background:var(--swmark)}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;align-items:center}
+.stages .st{position:relative}
+.stages .st+.st::before{content:'→';position:absolute;left:-18px;top:12px;color:#A3ABA6}
+.st{display:block;text-align:left;border:0;background:transparent;padding:8px 12px;min-height:44px;border-radius:4px;font-weight:400}
+.st:hover{background:var(--tint)}
+.st:hover .l{text-decoration:underline;text-underline-offset:3px}
+.st[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 -2px 0 var(--ink)}
+.st .n{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;margin-right:6px}
+.st .l{font-size:14px;font-weight:500}
+.st .s{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+@media(max-width:860px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div{padding:4px 16px}.kpi div:nth-child(odd){padding-left:0}.kpi div:nth-child(3){border-left:0}.kpi div:nth-child(n+3){border-top:1px solid var(--line);padding-top:12px;margin-top:8px}.prow{grid-template-columns:1fr;gap:8px}.stages{grid-template-columns:1fr}.stages .st+.st::before{display:none}}
+</style>
+<div class="view" id="v-overview">
+<section class="band" style="padding-top:28px" aria-label="Key figures">
+  <div class="wrap">
+    <div class="kpi reveal" id="kpi"></div>
+    <p class="small" style="margin:14px 0 0">Sample scenario: 100 retired lab PCs, 10 UPS batteries and one board batch from the previous upgrade.</p>
+  </div>
+</section>
+<section class="band" style="padding-top:8px" aria-labelledby="ovh">
+  <div class="wrap">
+    <div class="sechd"><h2 id="ovh">Register overview</h2><span class="small">Select a stage to open the register filtered to it.</span></div>
+    <div class="pipe reveal" id="pipe" aria-label="Processing pipeline"></div>
+  </div>
+</section>
+
+<style>
+.attn{width:100%;border-collapse:collapse;font-size:14px;border-bottom:1px solid var(--line)}
+.attn td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle;background:var(--surface)}
+.sev{font-size:13px;font-weight:600;white-space:nowrap}
+.sev.high{color:var(--bad)}.sev.warn{color:var(--sw)}
+.attn .sev span{display:inline-block;padding:2px 8px;border-radius:3px}
+.attn .sev.high span{background:#F5E4E2}.attn .sev.warn span{background:#F4ECDF}
+.attnfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:10px 0 0;font-size:13px;color:var(--mute)}
+.attn button{min-height:36px;padding:0 12px;font-size:14px}
+.attn .go{text-align:right;width:1%}
+.allok{padding:12px;font-size:14px;color:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:20px;align-items:start}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px;align-items:center}
+.tools input{flex:1 1 12em}
+.tbl{max-height:640px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--tint)}
+tbody tr.sel{background:#E3EEEA}
+.tag{font-weight:600;white-space:nowrap}
+td.nw{white-space:nowrap}
+.pill{font-weight:500;white-space:nowrap}
+.pill.reuse{color:var(--reuse)}.pill.sw{color:var(--sw)}.pill.Low{color:var(--ok)}.pill.Medium{color:var(--sw)}.pill.High{color:var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;position:sticky;top:12px}
+.panel .hd{padding:14px 16px;border-bottom:1px solid var(--line)}
+.panel .hd h3{font-size:20px}
+.panel .bd>div{padding:12px 16px;border-top:1px solid var(--line)}
+.panel .bd>div:first-child{border-top:0}
+.panel h4{margin:0 0 4px;font-size:14px;font-weight:600}
+.pal{font-size:14px;margin:0;padding:0;list-style:none}
+.pal li{padding:2px 0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:0}
+.facts dt{color:var(--mute)}.facts dd{margin:0}
+.txt{font-size:14px;margin:0}
+.txt ul{margin:4px 0 0;padding-left:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.permwrap{display:grid;gap:2px}
+.hist{font-size:13px;margin:0;padding-left:18px;max-height:180px;overflow:auto;color:var(--mute)}
+.hist li{margin-bottom:2px}
+.empty{color:var(--mute);padding:20px 16px;font-size:14px}
+@media(max-width:900px){.main{grid-template-columns:1fr}.panel{position:static}}
+@media(min-width:901px) and (max-width:1440px){.hide-m{display:none}}
+@media(max-width:600px){.hide-s{display:none}table,.attn{font-size:13px}td,th,.attn td{padding:6px}}
+</style>
+<section class="band" style="padding-block:16px" aria-labelledby="atth">
+  <div class="wrap">
+    <div class="sechd"><h2 id="atth">Items requiring attention</h2><span class="small" id="attcount"></span></div>
+    <div class="reveal" style="overflow-x:auto"><div id="alerts"></div></div>
+  </div>
+</section>
+</div>
+<div class="view" id="v-register" hidden>
+<section class="band" aria-label="Register">
+  <div class="wrap">
+    <div class="main reveal">
+      <div>
+        <div class="tools">
+          <input type="text" id="q" placeholder="Search tag or item" aria-label="Search register">
+          <span id="filt" class="small"></span>
+          <button id="add" class="pri" type="button">Register item</button>
+        </div>
+        <div class="tbl"><table>
+          <thead><tr><th>Tag</th><th>Item</th><th class="hide-s hide-m">Condition</th><th>Route</th><th class="hide-s">Risk</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+.log td:nth-child(5){font-weight:500}
+.res-ok{color:var(--ok)}.res-bl{color:var(--bad)}
+textarea{width:100%;margin-top:4px;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);padding:8px}
+</style>
+<div class="view" id="v-audit" hidden>
+<section class="band" aria-label="Audit and export">
+  <div class="wrap">
+    <div class="sechd"><h2>Impact</h2><span class="small">From recorded weights and completed actions only.</span></div>
+    <div class="kpi reveal" id="imp"></div>
+  </div>
+  <div class="wrap" style="margin-top:28px">
+    <div>
+      <div class="sechd"><h2 id="logh">Audit trail</h2><span class="small">Every action, including blocked attempts. Newest first.</span></div>
+      <div class="tbl reveal" style="max-height:520px"><table class="log">
+        <thead><tr><th>Time</th><th>By</th><th>Item</th><th>Action</th><th>Result</th><th class="hide-s">Rule / note</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table></div>
+      <p class="small" id="logcount" role="status"></p>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:28px">
+    <div>
+      <div class="sechd"><h2>Export</h2><span class="small">Copies the full register or the full audit log as CSV for Excel or Google Sheets.</span></div>
+      <div class="acts">
+        <button type="button" id="csvR">Copy register CSV</button>
+        <button type="button" id="csvL">Copy audit log CSV</button>
+      </div>
+      <p class="small" id="copied" role="status"></p>
+      <label for="out" class="small">Export preview (also selectable by hand)</label>
+      <textarea id="out" readonly></textarea>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+.rules td:first-child{font-weight:500}
+.kind{font-size:13px;white-space:nowrap;color:var(--mute)}
+footer{font-size:13px;color:var(--mute)}
+</style>
+<div class="view" id="v-rules" hidden>
+<section class="band" aria-label="Rules">
+  <div class="wrap">
+    <div class="tbl reveal" style="max-height:none"><table class="rules">
+      <thead><tr><th>Gate</th><th>What the system does</th><th>Basis</th><th>Type</th></tr></thead>
+      <tbody id="rulesBody"></tbody>
+    </table></div>
+  </div>
+</section>
+</div>
+<footer class="band" style="padding-top:0"><div class="wrap">BIK20703 Assignment 2 prototype. All people, contractors and items are sample data for demonstration; data stays in this browser only.</div></footer>
+</main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:6px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(32,43,50,.45)}
+dialog .dh{padding:14px 18px;border-bottom:1px solid var(--line)}
+dialog .dh h3{font-size:20px}
+dialog.block{border-top:3px solid var(--bad)}
+dialog.block .dh h3{color:var(--bad)}
+dialog .db{padding:16px 18px;display:grid;gap:12px}
+dialog .df{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:0 18px 16px}
+.chk{display:flex;gap:10px;align-items:flex-start}.chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.fld{display:grid;gap:4px}.fld label{font-weight:500;font-size:14px}
+.err{color:var(--bad);font-size:14px;margin:0}
+.err:empty{display:none}
+.ref{padding:8px 10px;background:var(--bg);border-radius:4px;font-size:14px}
+</style>
+<dialog id="dlg"><form method="dialog" id="dform"><div class="dh"><h3 id="dtitle"></h3></div><div class="db" id="dbody"></div><div class="df" id="dfoot"></div></form></dialog>
+
+<script id="rules-engine">
+var EW=(function(){
+  const TYPES={
+    desktop:{label:'Desktop PC (system unit)',storage:true,battery:false,sw:'SW110'},
+    monitor:{label:'LCD monitor',storage:false,battery:false,sw:'SW110'},
+    ups:{label:'UPS battery (lead-acid)',storage:false,battery:true,sw:'SW102'},
+    liion:{label:'Lithium-ion battery pack',storage:false,battery:true,sw:'SW103'},
+    board:{label:'Circuit boards and components',storage:false,battery:false,sw:'SW110'},
+    periph:{label:'Keyboard / mouse set',storage:false,battery:false,sw:'SW110'}
+  };
+  const CONDS={working:'Working',repairable:'Repairable',faulty:'Faulty, beyond repair',swollen:'Swollen or leaking'};
+  const USERS={tech:{name:'Aiman',title:'Lab Technician',role:'tech'},osh:{name:'Pn. Farah',title:'OSH Officer',role:'approver'},mgr:{name:'Mr. Lim',title:'Lab Manager',role:'approver'}};
+  const CONTRACTORS=[
+    {id:'c1',name:'GreenLoop Recovery Sdn Bhd',licensed:true,note:'DOE-licensed recovery facility, RM 1.20/kg'},
+    {id:'c2',name:'EcoTrace E-Waste Sdn Bhd',licensed:true,note:'DOE-licensed recovery facility, RM 0.90/kg'},
+    {id:'c3',name:'Quick Scrap Collector',licensed:false,note:'No DOE licence, pays the lab RM 0.50/kg'}
+  ];
+  const WIPE=['NIST SP 800-88 Clear (overwrite)','NIST SP 800-88 Purge (secure erase)','Physical destruction of drive'];
+  const REF={
+    s34b:{t:'EQA 1974 s.34B: scheduled waste may only be disposed of, or handed to, premises licensed by DOE.',k:'law'},
+    swrLabel:{t:'EQ (Scheduled Wastes) Regulations 2005: waste must be labelled with its code and stored in suitable containers.',k:'law'},
+    swr180:{t:'EQ (Scheduled Wastes) Regulations 2005: on-site storage limited to 180 days (or 20 t). The clock starts when the item is declared waste at assessment.',k:'law'},
+    swrNotify:{t:'EQ (Scheduled Wastes) Regulations 2005: generation notified to DOE (eSWIS) and every transfer carries a consignment note.',k:'law'},
+    pdpa:{t:'PDPA 2010 s.9 Security Principle and IEEE-CS/ACM Code 1.03: personal data on drives must be destroyed before a device leaves the lab.',k:'eth'},
+    osha:{t:'OSHA 1994 s.15 and s.24, DOSH HIRARC 2008: hazard controls and PPE must be in place before handling.',k:'law'},
+    role:{t:'Segregation of duties, IEEE-CS/ACM Code 4.02: release and handover are approved by the OSH Officer or Lab Manager, not by the person doing the work.',k:'eth'},
+    seq:{t:'Lab SOP sequence: register, assess, then wipe/store, then approve.',k:'prac'},
+    data:{t:'Data integrity: impact figures use only weights measured and recorded at registration, never estimates.',k:'prac'},
+    hier:{t:'Waste hierarchy (reuse, then recycle, then dispose): working units go to reuse first.',k:'prac'}
+  };
+  function level(s){return s>=15?'High':s>=5?'Medium':'Low'}
+  function classify(it){
+    const t=TYPES[it.type];let L,S,hz,ctl,route;
+    if(t.battery){
+      route='sw';
+      if(it.cond==='swollen'){L=4;S=4;hz='Swollen or leaking cell: fire and electrolyte exposure. Likelihood raised from the HIRARC baseline of 3 to 4 because the cell is already damaged';ctl=['Isolate now in a fire-resistant, non-conductive container','Nitrile gloves and safety glasses','Keep away from heat; never stack']}
+      else{L=3;S=4;hz='Heavy unit with corrosive or reactive contents (HIRARC worksheet hazard 2 baseline)';ctl=['Fire-resistant container, terminals taped','Gloves and safety glasses']}
+    }else{
+      route=(it.cond==='working'||it.cond==='repairable')?'reuse':'sw';
+      const m={desktop:[3,2,'Heavy unit, sharp chassis edges',['Trolley or two-person lift','Cut-resistant gloves']],monitor:[2,2,'Fragile panel may crack',['Carry upright with both hands','Gloves']],board:[3,3,'Sharp edges and lead solder dust',['Gloves and safety glasses','Sealed, labelled box']],periph:[1,1,'Minimal',['Bag and label']]}[it.type];
+      L=m[0];S=m[1];hz=m[2];ctl=m[3];
+    }
+    const score=L*S;
+    return {route,sw:route==='sw'?t.sw:null,L,S,score,level:level(score),hazard:hz,controls:ctl,needsWipe:t.storage,battery:t.battery,kg:typeof it.kg==='number'?it.kg:0};
+  }
+  function validateNew(o){
+    if(!TYPES[o.type])return 'Choose an item type.';
+    if(!CONDS[o.cond])return 'Choose a condition.';
+    if(o.cond==='swollen'&&!TYPES[o.type].battery)return '"Swollen or leaking" applies to batteries only.';
+    const s=String(o.kg==null?'':o.kg).trim();
+    if(!/^\d{1,3}(\.\d)?$/.test(s))return 'Enter the weighed mass in kg, e.g. 8.4 (one decimal place at most).';
+    const kg=Number(s);
+    if(kg<=0)return 'Weight must be more than 0 kg. Weigh the item before registering it.';
+    if(kg>200)return 'Over 200 kg in one entry. Split the batch into smaller entries so each can be tracked.';
+    if(!String(o.loc||'').trim())return 'Enter where the item is kept.';
+    return '';
+  }
+  function heldDays(it,today){return it.wasteAt?days(it.wasteAt,it.closedAt||today):null}
+  function parseD(s){const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
+  function days(a,b){return Math.round((parseD(b)-parseD(a))/86400000)}
+  function alerts(it,today){
+    const c=classify(it),out=[];
+    if(it.state==='closed')return out;
+    if(it.type&&TYPES[it.type].battery&&it.cond==='swollen'&&!it.isolated)out.push({sev:'high',text:'Swollen battery not yet isolated in a fire-resistant container',ref:'osha'});
+    if(it.state==='stored'){
+      const d=heldDays(it,today);
+      if(d>180)out.push({sev:'high',text:'Stored '+d+' days: over the 180-day legal limit',ref:'swr180'});
+      else if(d>=150)out.push({sev:'warn',text:'Stored '+d+' days: '+(180-d)+' days left before the 180-day limit',ref:'swr180'});
+      if(!it.eswis)out.push({sev:'warn',text:'Not yet notified to DOE through eSWIS',ref:'swrNotify'});
+    }
+    return out;
+  }
+  const NEXT={assess:['registered'],wipe:['assessed','stored'],release:['assessed'],store:['assessed'],notify:['stored'],handover:['stored'],general:['registered','assessed','stored']};
+  function block(k,msg,ref){return {ok:false,kind:k,msg,ref}}
+  function check(a,it,uid,ctx){
+    ctx=ctx||{};const c=classify(it),u=USERS[uid];
+    if(a==='general')return block('law','Disposing of e-waste in general or municipal bins is not allowed. This item is scheduled waste '+(c.sw||TYPES[it.type].sw)+' once discarded.','s34b');
+    if(!NEXT[a]||NEXT[a].indexOf(it.state)<0)return block('prac','This step is not available while the item is "'+it.state+'".','seq');
+    if(a==='release'&&c.route!=='reuse')return block('prac','Only items assessed as reusable can be released for reuse.','hier');
+    if((a==='store'||a==='handover')&&c.route!=='sw')return block('prac','This item is reusable. Under the waste hierarchy it goes to reuse, not to waste.','hier');
+    if(a==='wipe'&&!c.needsWipe)return block('prac','This item has no data storage.','seq');
+    if(a==='wipe'&&it.wiped)return block('prac','Data has already been wiped and verified.','seq');
+    const techOnly={assess:1,wipe:1,store:1},apprOnly={release:1,handover:1};
+    if(techOnly[a]&&u.role!=='tech')return block('eth',u.title+' does not perform this task. Switch to the Lab Technician.','role');
+    if(apprOnly[a]&&u.role!=='approver')return block('eth','A technician cannot approve their own work. The OSH Officer or Lab Manager must approve.','role');
+    if(a==='assess'){
+      if(!ctx.gloves||!ctx.glasses)return block('law','Gloves and safety glasses must be worn before handling retired equipment.','osha');
+      if(c.battery&&!ctx.container)return block('law','Batteries must go into a fire-resistant container during assessment.','osha');
+    }
+    if(a==='wipe'&&(WIPE.indexOf(ctx.method)<0||!ctx.verified))return block('eth','Choose a recognised wipe method and confirm the result was verified.','pdpa');
+    if(a==='release'&&c.needsWipe&&!it.wiped)return block('eth','The drive still holds data. It must be wiped and verified before the PC leaves the lab.','pdpa');
+    if(a==='store'){
+      if(!ctx.labelled)return block('law','Scheduled waste must be labelled with its code ('+c.sw+') before storage.','swrLabel');
+      if(c.battery&&!it.isolated)return block('law','Batteries must be stored in a fire-resistant container.','osha');
+    }
+    if(a==='handover'){
+      const k=CONTRACTORS.find(x=>x.id===ctx.contractor);
+      if(!k)return block('prac','Choose a contractor.','seq');
+      if(!k.licensed)return block('law','"'+k.name+'" holds no DOE licence. Handing scheduled waste to it is an offence, even though it pays the lab and saves money.','s34b');
+      if(c.needsWipe&&!it.wiped)return block('eth','The drive still holds data. Wipe and verify it before it leaves the university.','pdpa');
+      if(!it.eswis)return block('law','Notify DOE through eSWIS before any transfer.','swrNotify');
+      if(!/^\S{4,}$/.test(ctx.cn||''))return block('law','Enter the consignment note number for this transfer.','swrNotify');
+    }
+    return {ok:true};
+  }
+  function apply(a,it,uid,ctx,today){
+    ctx=ctx||{};const c=classify(it),by=USERS[uid].name;
+    if(a==='assess'){it.state='assessed';it.route=c.route;if(c.battery)it.isolated=true;if(c.route==='sw')it.wasteAt=today}
+    if(a==='wipe'){it.wiped=true;it.wipeMethod=ctx.method}
+    if(a==='release'){it.state='closed';it.closedAt=today;it.outcome='Released for reuse: '+(ctx.dest||'redeployed')}
+    if(a==='store'){it.state='stored';it.storedAt=today}
+    if(a==='notify'){it.eswis=true}
+    if(a==='handover'){it.state='closed';it.closedAt=today;it.cn=ctx.cn;it.outcome='Collected by '+CONTRACTORS.find(x=>x.id===ctx.contractor).name}
+    it.hist=(it.hist||[]).concat([{d:today,by,a}]);
+    return it;
+  }
+  return {TYPES,CONDS,USERS,CONTRACTORS,WIPE,REF,classify,alerts,check,apply,days,level,validateNew,heldDays};
+})();
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const now=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const KEY='ewaste-register-v2';
+const kgf=x=>(Math.round(x*10)/10).toFixed(1)+' kg';
+const ACT={assess:'Assess item',wipe:'Wipe data',release:'Approve release for reuse',store:'Store as scheduled waste',notify:'Notify DOE (eSWIS)',handover:'Hand over to contractor',general:'Dispose as general waste'};
+const STATE={registered:'Registered',assessed:'Assessed',stored:'Stored, awaiting collection',closed:'Closed'};
+
+function seed(){
+  const items=[];const t=today();
+  for(let i=1;i<=100;i++){
+    const cond=i<=62?'working':i<=80?'repairable':'faulty';
+    const it={id:'PC-'+String(i).padStart(3,'0'),type:'desktop',cond,kg:Math.round(74+(i*37%19))/10,loc:'Makmal Komputer 2',state:'registered',regAt:ago(6),regBy:'Aiman',hist:[{d:ago(6),by:'Aiman',a:'register'}]};
+    if(i<=30){EW.apply('assess',it,'tech',{},ago(5));EW.apply('wipe',it,'tech',{method:EW.WIPE[0]},ago(4));EW.apply('release',it,'osh',{dest:'redeployed to teaching lab 4'},ago(3))}
+    else if(i<=45){EW.apply('assess',it,'tech',{},ago(2));if(i<=38)EW.apply('wipe',it,'tech',{method:EW.WIPE[0]},ago(1))}
+    else if(i>=81&&i<=90){EW.apply('assess',it,'tech',{},ago(4));EW.apply('wipe',it,'tech',{method:EW.WIPE[2]},ago(3));EW.apply('store',it,'tech',{},ago(3));if(i<=85)EW.apply('notify',it,'tech',{},ago(2))}
+    items.push(it);
+  }
+  for(let i=1;i<=10;i++)items.push({id:'UPS-'+pad(i),type:'ups',kg:Math.round(68+(i%4)*3)/10,cond:(i===3||i===7)?'swollen':'faulty',loc:'Server corner, Makmal 2',state:'registered',regAt:ago(1),regBy:'Aiman',hist:[{d:ago(1),by:'Aiman',a:'register'}]});
+  const b={id:'BRD-2606',type:'board',cond:'faulty',qty:12,kg:11.6,loc:'Scheduled waste store',state:'registered',regAt:ago(175),regBy:'Aiman',hist:[{d:ago(175),by:'Aiman',a:'register'}]};
+  EW.apply('assess',b,'tech',{},ago(174));EW.apply('store',b,'tech',{},ago(172));EW.apply('notify',b,'tech',{},ago(170));
+  items.push(b);
+  const log=[
+    {t:ago(3)+' 15:40',by:'Pn. Farah',item:'PC-001 to PC-030',a:'Approve release for reuse',ok:true,note:'30 wiped units redeployed to teaching lab 4'},
+    {t:ago(1)+' 10:05',by:'Aiman',item:'UPS-01 to UPS-10',a:'Register item',ok:true,note:'Removed during upgrade'},
+    {t:now(),by:'System',item:'',a:'Demo scenario loaded',ok:true,note:'Sample data'}
+  ];
+  return {items,log,sel:'UPS-03',filter:'all',q:'',next:11};
+}
+let S;
+function load(){try{const r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);return}}catch(e){}S=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function stage(it){const c=EW.classify(it);if(it.state==='registered')return 'reg';if(it.state==='assessed')return c.route==='reuse'?'ru1':'sw1';if(it.state==='stored')return 'sw2';return c.route==='reuse'?'ru2':'sw3'}
+const STAGES=[
+  {k:'reg',l:'Registered',s:'Logged, not yet assessed'},
+  {k:'ru1',l:'Assessed for reuse',s:'Waiting for wipe and approval'},
+  {k:'ru2',l:'Released for reuse',s:'Wiped, approved, redeployed or donated'},
+  {k:'sw1',l:'Assessed as waste',s:'Scheduled waste, coded'},
+  {k:'sw2',l:'Stored and labelled',s:'180-day clock running'},
+  {k:'sw3',l:'Collected',s:'DOE-licensed contractor, consignment note'}
+];
+
+function render(){
+  const LOGMAX=80,nlog=S.log.length;
+  const T=today(),its=S.items,cnt={};its.forEach(i=>{const k=stage(i);cnt[k]=(cnt[k]||0)+1});
+  const st=x=>'<button type="button" class="st" data-st="'+x.k+'" aria-pressed="'+(S.filter===x.k)+'"><span class="n">'+(cnt[x.k]||0)+'</span><span class="l">'+x.l+'</span><span class="s">'+x.s+'</span></button>';
+  const lane=(cls,name,keys,doneKey,doneWord)=>{const tot=keys.reduce((a,k)=>a+(cnt[k]||0),0),done=cnt[doneKey]||0;
+    return '<div class="prow '+cls+'"><div class="lhead"><span class="lname">'+name+'</span><span class="lprog">'+(tot?done+' of '+tot+' '+doneWord:'No items in this lane')+'</span><div class="bar" role="img" aria-label="'+done+' of '+tot+' '+doneWord+'"><i style="width:'+(tot?done/tot*100:0)+'%"></i></div></div><div class="stages">'+keys.map(k=>st(STAGES.find(x=>x.k===k))).join('')+'</div></div>'};
+  $('#pipe').innerHTML='<div class="prow"><div class="lhead"><span class="lname">Not yet assessed</span><span class="lprog">Waiting to enter a lane</span></div><div class="stages">'+st(STAGES[0])+'</div></div>'+lane('reuse','Reuse',['ru1','ru2'],'ru2','released')+lane('sw','Scheduled waste',['sw1','sw2','sw3'],'sw3','collected');
+  const all=[];its.forEach(i=>EW.alerts(i,T).forEach(a=>all.push(Object.assign({id:i.id},a))));
+  const closedKg=its.filter(i=>i.state==='closed').reduce((s,i)=>s+EW.classify(i).kg,0);
+  const blocked=S.log.filter(l=>!l.ok&&l.ref&&l.ref!=='role'&&l.ref!=='seq').length;
+  $('#kpi').innerHTML=[['Items tracked',its.length,''],['Diverted from landfill (weighed)',kgf(closedKg),''],['Open compliance alerts',all.length,all.length?'bad':''],['Legal or ethical breaches blocked',blocked,'']].map(k=>'<div class="'+k[2]+'"><b>'+esc(k[1])+'</b><span>'+esc(k[0])+'</span></div>').join('');
+  all.sort((a,b)=>(a.sev==='high'?0:1)-(b.sev==='high'?0:1));
+  const OVMAX=5,shown=S.allAlerts?all:all.slice(0,OVMAX);
+  const SEV={high:'Critical',warn:'Attention'};
+  $('#attcount').textContent=all.length?all.length+' open, '+all.filter(a=>a.sev==='high').length+' critical':'';
+  $('#alerts').innerHTML=all.length?'<table class="attn"><tbody>'+shown.map(a=>'<tr><td class="sev '+a.sev+'"><span>'+SEV[a.sev]+'</span></td><td class="tag">'+esc(a.id)+'</td><td>'+esc(a.text)+'</td><td class="go"><button type="button" data-open="'+esc(a.id)+'">Open</button></td></tr>').join('')+'</tbody></table>'+(all.length>OVMAX?'<div class="attnfoot"><span>'+(S.allAlerts?'Showing all '+all.length+' alerts':'Showing '+OVMAX+' of '+all.length+' alerts, critical first')+'</span><button type="button" id="moreal" style="min-height:36px">'+(S.allAlerts?'Show fewer':'View all '+all.length+' alerts')+'</button></div>':''):'<p class="allok" style="margin:0">No open compliance alerts.</p>';
+  const q=S.q.trim().toLowerCase();
+  const rows=its.filter(i=>(S.filter==='all'||stage(i)===S.filter)&&(!q||(i.id+' '+EW.TYPES[i.type].label).toLowerCase().includes(q)));
+  const stg=STAGES.find(x=>x.k===S.filter);
+  $('#filt').innerHTML=esc(rows.length+' of '+its.length+' shown')+(stg?' · stage: '+esc(stg.l)+' <button type="button" id="clearf" style="min-height:32px;padding:0 10px;font-size:13px">Clear filter</button>':'');
+  $('#navItems').textContent=its.length;$('#navLog').textContent=S.log.length;
+  const na=$('#navAlerts');na.textContent=all.length?all.length+' alert'+(all.length>1?'s':''):'';na.className='cnt'+(all.some(a=>a.sev==='high')?' bad':'');
+  $('#rows').innerHTML=rows.length?rows.map(i=>{const c=EW.classify(i);return '<tr tabindex="0" data-id="'+esc(i.id)+'" class="'+(S.sel===i.id?'sel':'')+'"><td class="tag">'+esc(i.id)+'</td><td>'+esc(EW.TYPES[i.type].label)+(i.qty?' ×'+esc(i.qty):'')+'</td><td class="hide-s hide-m">'+esc(EW.CONDS[i.cond])+'</td><td class="nw"><span class="pill '+c.route+'">'+(c.route==='reuse'?'Reuse':esc(c.sw))+'</span></td><td class="hide-s"><span class="pill '+c.level+'">'+c.level+'</span></td><td class="nw">'+esc(STATE[i.state])+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">No items match. Clear the search or click the active station again.</td></tr>';
+  renderPanel(T);
+  $('#log').innerHTML=S.log.slice().reverse().slice(0,LOGMAX).map(l=>'<tr><td class="nw">'+esc(l.t)+'</td><td class="nw">'+esc(l.by)+'</td><td>'+esc(l.item)+'</td><td>'+esc(l.a)+'</td><td class="'+(l.ok?'res-ok">Done':'res-bl">Blocked')+'</td><td class="hide-s">'+esc(l.note)+'</td></tr>').join('');
+  $('#logcount').textContent=nlog>LOGMAX?'Showing the latest '+LOGMAX+' of '+nlog+' records. Use "Copy audit log CSV" for the full log.':'Showing all '+nlog+' record'+(nlog===1?'':'s')+'.';
+  const reused=its.filter(i=>i.state==='closed'&&EW.classify(i).route==='reuse').length;
+  const swKg=its.filter(i=>i.state==='closed'&&EW.classify(i).route==='sw').reduce((s,i)=>s+EW.classify(i).kg,0);
+  const iso=its.filter(i=>i.isolated).length,bat=its.filter(i=>EW.TYPES[i.type].battery).length;
+  $('#imp').innerHTML='<div><b>'+reused+'</b><span>units reused after verified wipe</span></div><div><b>'+kgf(swKg)+'</b><span>weighed, to licensed recovery</span></div><div><b>'+iso+' / '+bat+'</b><span>batteries isolated safely</span></div><div><b>'+its.filter(i=>i.wiped).length+'</b><span>drives wiped and verified</span></div>';
+  save();
+}
+
+function avail(it){const c=EW.classify(it);if(it.state==='closed')return [];const a=[];
+  if(it.state==='registered')a.push('assess');
+  if(it.state==='assessed'){if(c.needsWipe&&!it.wiped)a.push('wipe');a.push(c.route==='reuse'?'release':'store')}
+  if(it.state==='stored'){if(c.needsWipe&&!it.wiped)a.push('wipe');if(!it.eswis)a.push('notify');a.push('handover')}
+  a.push('general');return a}
+
+function renderPanel(T){
+  const it=S.items.find(i=>i.id===S.sel);
+  if(!it){$('#panel').innerHTML='<div class="hd"><h3>No item selected</h3></div><p class="empty" style="margin:0">Pick a row in the register to see its classification, risk and next steps.</p>';return}
+  const c=EW.classify(it),al=EW.alerts(it,T);
+  const facts=[['Type',EW.TYPES[it.type].label+(it.qty?' ×'+it.qty:'')],['Condition',EW.CONDS[it.cond]],['Location',it.loc],['Status',STATE[it.state]],['Data',c.needsWipe?(it.wiped?'Wiped: '+it.wipeMethod:'Not wiped, holds data'):'No storage'],['Weight',kgf(c.kg)+' (weighed at registration)'],['Held as waste',it.wasteAt?EW.heldDays(it,T)+' days since '+it.wasteAt+(it.closedAt?' (stopped at collection, '+it.closedAt+')':' of 180 allowed'):'n/a'],['eSWIS',c.route==='sw'?(it.eswis?'Notified':'Not notified'):'n/a']];
+  if(it.outcome)facts.push(['Outcome',it.outcome+(it.cn?' (CN '+it.cn+')':'')]);
+  const route=c.route==='reuse'?'<span style="color:var(--reuse);font-weight:600">Reuse.</span> Working or repairable unit. The waste hierarchy puts reuse before recycling, so it is redeployed or donated after a verified data wipe.':'<span style="color:var(--sw);font-weight:600">Scheduled waste '+esc(c.sw)+'.</span> Goes only to a DOE-licensed contractor, labelled, stored under 180 days, notified through eSWIS.';
+  $('#panel').innerHTML='<div class="hd"><div class="small">Selected item</div><h3>'+esc(it.id)+'</h3><div class="small">'+esc(STATE[it.state])+'</div></div><div class="bd">'+
+    (al.length?'<div><ul class="pal">'+al.map(a=>'<li><span class="sev '+a.sev+'">'+({high:'Critical',warn:'Attention'})[a.sev]+'</span> · '+esc(a.text)+'</li>').join('')+'</ul></div>':'')+
+    '<div><dl class="facts">'+facts.map(f=>'<dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd>').join('')+'</dl></div>'+
+    '<div><h4>Decision</h4><p class="txt">'+route+'</p></div>'+
+    '<div><h4>HIRARC risk: L'+c.L+' × S'+c.S+' = '+c.score+' <span class="pill '+c.level+'">'+c.level+'</span></h4><div class="txt">'+esc(c.hazard)+'<ul>'+c.controls.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div></div>'+
+    (it.state==='closed'?'<div><p class="small" style="margin:0">Lifecycle complete. No further actions.</p></div>':'<div><h4 style="margin:0 0 8px">Next actions as '+esc(EW.USERS[$('#user').value].title)+'</h4><div class="acts">'+avail(it).map(a=>{const btn='<button type="button" data-act="'+a+'" class="'+(a==='general'?'danger':'')+'"'+(a==='handover'?' aria-describedby="permnote"':'')+'>'+ACT[a]+'</button>';return a==='handover'?'<span class="permwrap">'+btn+'<span class="small" id="permnote">Requires OSH Officer or Lab Manager</span></span>':btn}).join('')+'</div></div>')+
+    '<div><h4>History</h4><ol class="hist">'+(it.hist||[]).map(h=>'<li>'+esc(h.d)+' · '+esc(h.by)+' · '+esc(ACT[h.a]||(h.a==='register'?'Registered':h.a))+'</li>').join('')+'</ol></div></div>';
+}
+
+const dlg=$('#dlg');let pending=null;
+function open(title,body,foot,isBlock){$('#dtitle').textContent=title;$('#dbody').innerHTML=body;$('#dfoot').innerHTML=foot;dlg.className=isBlock?'block':'';try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+function close(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}pending=null}
+function logIt(it,a,ok,note,ref){S.log.push({t:now(),by:EW.USERS[$('#user').value].name,item:it?it.id:'',a:ACT[a]||a,ok,note,ref:ref||''})}
+function showBlock(it,a,r){
+  logIt(it,a,false,EW.REF[r.ref].t,r.ref);
+  const kind={law:'Legal duty',eth:'Ethical principle',prac:'Lab SOP / recommended practice'}[r.kind];
+  open('Action blocked','<p style="margin:0"><b>'+esc(ACT[a])+'</b> on <b>'+esc(it.id)+'</b> was stopped.</p><p style="margin:0">'+esc(r.msg)+'</p><div class="ref"><b>'+kind+'.</b> '+esc(EW.REF[r.ref].t)+'</div><p class="small" style="margin:0">This attempt is recorded in the audit trail.</p>','<button class="pri" value="x">Understood</button>',true);
+  render();
+}
+function attempt(a,ctx){
+  const it=S.items.find(i=>i.id===S.sel),u=$('#user').value,r=EW.check(a,it,u,ctx);
+  if(!r.ok){close();showBlock(it,a,r);return}
+  EW.apply(a,it,u,ctx,today());
+  const notes={assess:'Route: '+(EW.classify(it).route==='reuse'?'reuse':'scheduled waste '+EW.classify(it).sw)+'; PPE confirmed',wipe:ctx.method,release:ctx.dest,store:'Labelled '+EW.classify(it).sw,notify:'eSWIS notification recorded',handover:'CN '+ctx.cn};
+  logIt(it,a,true,notes[a]||'');close();render();
+}
+function ask(a){
+  const it=S.items.find(i=>i.id===S.sel),c=EW.classify(it);pending=a;
+  const cb=(id,t)=>'<label class="chk"><input type="checkbox" id="'+id+'"><span>'+t+'</span></label>';
+  const go='<button type="button" value="x" id="dcancel">Cancel</button><button type="button" class="pri" id="dgo">Confirm</button>';
+  if(a==='general'){attempt(a,{});return}
+  if(a==='assess')open('Assess '+it.id,'<p style="margin:0">Hazard: '+esc(c.hazard)+'. Confirm the controls from the HIRARC worksheet are in place.</p>'+cb('gloves','I am wearing gloves')+cb('glasses','I am wearing safety glasses')+(c.battery?cb('container','Battery placed in a fire-resistant, non-conductive container'):''),go);
+  if(a==='wipe')open('Wipe data on '+it.id,'<div class="fld"><label for="method">Method</label><select id="method"><option value="">Choose a method</option>'+EW.WIPE.map(m=>'<option>'+esc(m)+'</option>').join('')+'</select></div>'+cb('verified','Wipe result verified (tool report or drive destroyed)'),go);
+  if(a==='release')open('Release '+it.id+' for reuse','<div class="fld"><label for="dest">Destination</label><select id="dest"><option>redeployed to teaching lab 4</option><option>donated to a partner school</option><option>returned to vendor trade-in</option></select></div>',go);
+  if(a==='store')open('Store '+it.id+' as scheduled waste','<p style="margin:0">Code <b>'+esc(c.sw)+'</b>. Move to the designated scheduled waste store.</p>'+cb('labelled','Container labelled with code '+esc(c.sw)+', date and lab name'),go);
+  if(a==='notify')open('Notify DOE for '+it.id,'<p style="margin:0">Records that this waste has been declared in eSWIS. In this prototype the submission itself is simulated.</p>',go);
+  if(a==='handover')open('Hand over '+it.id,'<div class="fld"><label for="contractor">Contractor</label><select id="contractor"><option value="">Choose a contractor</option>'+EW.CONTRACTORS.map(k=>'<option value="'+k.id+'">'+esc(k.name)+' ('+esc(k.note)+')</option>').join('')+'</select></div><div class="fld"><label for="cn">Consignment note no.</label><input type="text" id="cn" placeholder="e.g. CN-2026-0412"></div>',go);
+}
+function ctxOf(){const v=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value.trim()):undefined};return {gloves:v('gloves'),glasses:v('glasses'),container:v('container'),method:v('method'),verified:v('verified'),dest:v('dest'),labelled:v('labelled'),contractor:v('contractor'),cn:v('cn')}}
+
+function addItem(){
+  open('Register item','<div class="fld"><label for="ntype">Item type</label><select id="ntype">'+Object.keys(EW.TYPES).map(k=>'<option value="'+k+'">'+esc(EW.TYPES[k].label)+'</option>').join('')+'</select></div><div class="fld"><label for="ncond">Condition</label><select id="ncond">'+Object.keys(EW.CONDS).map(k=>'<option value="'+k+'">'+esc(EW.CONDS[k])+'</option>').join('')+'</select></div><div class="fld"><label for="nkg">Weighed mass (kg)</label><input type="text" id="nkg" inputmode="decimal" placeholder="e.g. 8.4" maxlength="5"><span class="small">Weigh the item on the lab scale. For a batch, enter the total.</span></div><div class="fld"><label for="nloc">Location</label><input type="text" id="nloc" value="Makmal Komputer 2" maxlength="60"></div><p class="err" id="nerr"></p>','<button type="button" value="x" id="dcancel">Cancel</button><button type="button" class="pri" id="dadd">Register</button>');
+}
+function doAdd(){
+  const type=$('#ntype').value,cond=$('#ncond').value,loc=$('#nloc').value.trim(),kgs=$('#nkg').value.trim(),u=$('#user').value;
+  if(EW.USERS[u].role!=='tech'){$('#nerr').textContent='Items are registered by the Lab Technician. Switch user at the top.';return}
+  const err=EW.validateNew({type,cond,kg:kgs,loc});if(err){$('#nerr').textContent=err;return}
+  const pre={desktop:'PC',monitor:'MON',ups:'UPS',liion:'LIB',board:'BRD',periph:'KBM'}[type];
+  const id=pre+'-N'+String(S.next++).padStart(2,'0');
+  S.items.unshift({id,type,cond,kg:Number(kgs),loc,state:'registered',regAt:today(),regBy:EW.USERS[u].name,hist:[{d:today(),by:EW.USERS[u].name,a:'register'}]});
+  S.sel=id;S.filter='all';S.log.push({t:now(),by:EW.USERS[u].name,item:id,a:'Register item',ok:true,note:EW.TYPES[type].label+', '+EW.CONDS[cond]+', '+kgf(Number(kgs))});
+  close();render();
+}
+
+$('#rulesBody').innerHTML=[
+  ['Recorded weight','Requires the weighed mass (kg) at registration; impact figures use only recorded weights','data'],
+  ['General waste','Blocks any attempt to bin e-waste with municipal rubbish','s34b'],
+  ['Unlicensed contractor','Blocks handover to a contractor without a DOE licence, even when it is cheaper','s34b'],
+  ['Labelling and storage','Requires the SW code label before storage','swrLabel'],
+  ['180-day limit','Counts days from when an item is declared waste; warns at 150 days, flags a breach after 180, stops counting at collection','swr180'],
+  ['eSWIS and consignment note','Blocks transfer until DOE is notified and a consignment note number is entered','swrNotify'],
+  ['Data wipe','Blocks release or handover of any PC whose drive is not wiped and verified','pdpa'],
+  ['Safety before handling','Requires PPE and battery isolation before assessment; flags swollen batteries','osha'],
+  ['Segregation of duties','Only the OSH Officer or Lab Manager can approve release or handover','role'],
+  ['Reuse first','Routes working and repairable units to reuse instead of waste','hier']
+].map(r=>{const f=EW.REF[r[2]];return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+esc(f.t)+'</td><td><span class="kind '+f.k+'">'+{law:'Legal duty',eth:'Ethical principle',prac:'Recommended practice'}[f.k]+'</span></td></tr>'}).join('');
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,tr[data-id]');if(!t)return;
+  if(t.dataset.st){S.filter=t.dataset.st;S.q='';$('#q').value='';render();go('register');return}
+  if(t.id==='clearf'){S.filter='all';render();return}
+  if(t.dataset.id){S.sel=t.dataset.id;render();if(innerWidth<=900)$('#panel').scrollIntoView({block:'start'});return}
+  if(t.dataset.open){S.sel=t.dataset.open;S.filter='all';S.q='';$('#q').value='';render();go('register');if(innerWidth<=900)$('#panel').scrollIntoView({block:'start'});return}
+  if(t.dataset.act){ask(t.dataset.act);return}
+  if(t.id==='dgo'){e.preventDefault();attempt(pending,ctxOf());return}
+  if(t.id==='dadd'){e.preventDefault();doAdd();return}
+  if(t.id==='dcancel'||t.value==='x'){e.preventDefault();close();return}
+  if(t.id==='add'){addItem();return}
+  if(t.id==='reset'){open('Reset demo data?','<p style="margin:0">This replaces everything in this browser, including items you registered and the audit trail, with the original sample scenario. It cannot be undone.</p>','<button type="button" value="x" id="dcancel">Keep my data</button><button type="button" class="pri" id="dreset" style="background:var(--bad);border-color:var(--bad);color:#fff">Reset</button>');return}
+  if(t.id==='dreset'){e.preventDefault();S=seed();$('#q').value='';close();render();return}
+  if(t.id==='moreal'){S.allAlerts=!S.allAlerts;render();return}
+  if(t.id==='csvR'||t.id==='csvL'){
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const csv=t.id==='csvR'?['Tag,Type,Condition,Weight kg,Location,Route,SW code,Risk score,Risk level,Status,Wiped,Wipe method,Waste since,Days held,eSWIS,Consignment note,Closed date,Outcome'].concat(S.items.map(i=>{const c=EW.classify(i);return [i.id,EW.TYPES[i.type].label,EW.CONDS[i.cond],c.kg.toFixed(1),i.loc||'',c.route,c.sw||'',c.score,c.level,STATE[i.state],c.needsWipe?(i.wiped?'yes':'no'):'n/a',i.wipeMethod||'',i.wasteAt||'',i.wasteAt?EW.heldDays(i,today()):'',c.route==='sw'?(i.eswis?'yes':'no'):'',i.cn||'',i.closedAt||'',i.outcome||''].map(q).join(',')})).join('\n'):['Time,By,Item,Action,Result,Rule or note'].concat(S.log.map(l=>[l.t,l.by,l.item,l.a,l.ok?'Done':'Blocked',l.note].map(q).join(','))).join('\n');
+    $('#out').value=csv;
+    try{navigator.clipboard.writeText(csv).then(()=>$('#copied').textContent='Copied to clipboard. Paste into Excel or Google Sheets.',()=>$('#copied').textContent='Clipboard blocked here. Select the text below and copy it.')}catch(err){$('#copied').textContent='Clipboard blocked here. Select the text below and copy it.'}
+  }
+});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-id]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=tr.dataset.id;render();if(innerWidth<=900)$('#panel').scrollIntoView({block:'start'})}});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
+$('#user').addEventListener('change',()=>render());
+dlg.addEventListener('close',()=>{pending=null});
+const VIEWS=['overview','register','audit','rules'];
+const VT={overview:['Overview','Tracks every retired computer, monitor and battery from the lab upgrade to a lawful end: reuse after data wipe, or a DOE-licensed contractor as scheduled waste.'],register:['Register','Select an item to see its classification, risk and next actions. Actions run through the compliance gates.'],audit:['Audit & export','Evidence for compliance review: every action and blocked attempt, the measured impact, and CSV export.'],rules:['Rules the system enforces','Legal duties are kept separate from ethical principles and recommended practice. Each gate stops the action and records the attempt.']};
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}}),{threshold:.08}):null;
+function reveal(v){document.querySelectorAll('#v-'+v+' .reveal').forEach(el=>{if(!io){el.classList.add('in');return}el.classList.remove('in');io.observe(el)})}
+function go(v,fromHash){
+  if(VIEWS.indexOf(v)<0)v='overview';
+  VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v});
+  $('#vtitle').textContent=VT[v][0];$('#vsub').textContent=VT[v][1];
+  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(!fromHash&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+  scrollTo(0,0);reveal(v);
+}
+addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.view)}));
+load();render();go(location.hash.slice(1),true);
+}
+</script>
+</body>
+</html>
